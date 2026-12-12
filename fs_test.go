@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"sort"
 	"testing"
 )
@@ -174,4 +175,30 @@ func TestMergeOverwrite(t *testing.T) {
 	// "foo" should've been written with "baz" after the merge.
 	b, err := fs.Get("/foo.txt")
 	assert(t, "merged value doesn't match", "baz\n", string(b.ReadBytes()))
+}
+
+func TestDeleteUpdatesSize(t *testing.T) {
+	const removed = "mock/foo.txt"
+	fs, err := NewLocalFS("/", removed, "mock/foofunc.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fi, err := os.Stat(removed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := fs.Size() - fi.Size()
+
+	if err := fs.Delete(removed); err != nil {
+		t.Fatal(err)
+	}
+	if got := fs.Size(); got != want {
+		t.Errorf("Size after Delete = %d, want %d", got, want)
+	}
+	if err := fs.Delete(removed); !os.IsNotExist(err) {
+		t.Errorf("second Delete = %v, want a not-exist error", err)
+	}
+	if got := fs.Size(); got != want {
+		t.Errorf("Size after missing Delete = %d, want %d", got, want)
+	}
 }
