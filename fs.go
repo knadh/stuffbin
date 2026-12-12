@@ -177,11 +177,12 @@ func (fs *memFS) Open(path string) (http.File, error) {
 // Delete deletes the given path.
 func (fs *memFS) Delete(fPath string) error {
 	fPath = cleanPath("/", fPath)
-	_, ok := fs.files[fPath]
+	file, ok := fs.files[fPath]
 	if !ok {
 		return os.ErrNotExist
 	}
 	delete(fs.files, fPath)
+	fs.size -= file.info.Size()
 	return nil
 }
 
